@@ -2,6 +2,8 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <arpa/inet.h> 
+using namespace std;
 
 int main() {
 
@@ -16,7 +18,7 @@ int main() {
 
     listen(server_fd, 128);
 
-    std::cout << "Server listening on port 8080\n";
+    cout << "Server listening on port 8080\n";
 
     while(true) {
         int client_fd = accept(server_fd, NULL, NULL);
@@ -24,9 +26,18 @@ int main() {
         char buffer[1024];
         int bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 
-        std::cout << "Received: " << std::string(buffer, bytes) << std::endl;
+        if(bytes == 0) {
+            cout << "Client disconnected" << endl;
+            continue;
+        }
 
-        send(client_fd, "Hello from server\n", 18, 0);
+        cout << "Received: " << string(buffer, bytes) << endl;
+
+        cout << "Client Information: " << endl;
+        cout << "IP: " << inet_ntoa(address.sin_addr) << endl;
+        cout << "Port: " << ntohs(address.sin_port) << endl;
+
+        send(client_fd, buffer, bytes, 0);
 
         close(client_fd);
     }
