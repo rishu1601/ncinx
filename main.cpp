@@ -5,6 +5,34 @@
 #include <arpa/inet.h> 
 using namespace std;
 
+int client_count = 0;
+
+bool receive_client_message(int client_fd, char* buffer, int bytes) {
+    if (bytes == 0) {
+        cout << "Client disconnected" << endl;
+        return false;
+    }
+    cout << "Received: " << string(buffer, bytes) << endl;
+    return true;
+}
+
+void handle_client(int client_fd, const sockaddr_in& address) {
+    cout << "Client Information:\n";
+    cout << "IP: " << inet_ntoa(address.sin_addr) << endl;
+    cout << "Port: " << ntohs(address.sin_port) << endl;
+
+    char buffer[1024];
+
+    while (true) {
+        int bytes = recv(client_fd, buffer, sizeof(buffer), 0);
+        bool isClientConnected = receive_client_message(client_fd, buffer, bytes);
+        if (!isClientConnected) {
+            break;
+        }
+        send(client_fd, buffer, bytes, 0);
+    }
+}
+
 int main() {
 
     int server_fd = socket(AF_INET, SOCK_STREAM, 0);  // ipv4, stream tcp, 0 -> tcp protocol
@@ -22,23 +50,9 @@ int main() {
 
     while(true) {
         int client_fd = accept(server_fd, NULL, NULL);
-
-        char buffer[1024];
-        int bytes = recv(client_fd, buffer, sizeof(buffer), 0);
-
-        if(bytes == 0) {
-            cout << "Client disconnected" << endl;
-            continue;
-        }
-
-        cout << "Received: " << string(buffer, bytes) << endl;
-
-        cout << "Client Information: " << endl;
-        cout << "IP: " << inet_ntoa(address.sin_addr) << endl;
-        cout << "Port: " << ntohs(address.sin_port) << endl;
-
-        send(client_fd, buffer, bytes, 0);
-
+        client_count++;
+        cout << "Client #" << client_count << " connected" << endl;
+        handle_client(client_fd, address);
         close(client_fd);
     }
 
